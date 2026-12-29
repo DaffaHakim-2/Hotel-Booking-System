@@ -49,6 +49,7 @@
                 {{-- Informasi hotel --}}
                 <div class="col-md-8">
                     <div class="card-body p-4">
+
                         <h5 class="fw-bold mb-2">
                             {{ $hotel->hotel_name }}
                         </h5>
@@ -62,23 +63,53 @@
                             {{ $hotel->address }}
                         </p>
 
-                        <div class="d-flex flex-wrap gap-2">
+                        {{-- Status dan kategori bintang --}}
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+
                             @if ($hotel->star_rating)
                                 <span class="badge bg-warning-subtle text-warning-emphasis">
                                     <i class="bi bi-star-fill me-1"></i>
                                     {{ $hotel->star_rating }} Bintang
+                                </span>
+                            @else
+                                <span class="badge bg-secondary-subtle text-secondary">
+                                    Belum Terverifikasi
                                 </span>
                             @endif
 
                             <span class="badge bg-success-subtle text-success">
                                 Aktif
                             </span>
+
                         </div>
+
+                        <hr>
+
+                        {{-- Action --}}
+                        <div class="d-flex flex-wrap gap-2">
+
+                            {{-- Tombol Detail --}}
+                            <a href="{{ route('hotel-admin.hotels.show', $hotel->id) }}"
+                                class="btn btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i>
+                                Detail
+                            </a>
+
+                            {{-- Tombol Edit --}}
+                            <a href="{{ route('hotel-admin.hotels.edit', $hotel->id) }}"
+                                class="btn btn-primary">
+                                <i class="bi bi-pencil-square me-1"></i>
+                                Edit Hotel
+                            </a>
+
+                        </div>
+
                     </div>
                 </div>
 
             </div>
         </div>
+
     @empty
         <div class="card border-0 shadow-sm">
             <div class="card-body text-center py-5">

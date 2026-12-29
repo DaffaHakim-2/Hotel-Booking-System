@@ -4,6 +4,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HotelController;
 
+use App\Http\Controllers\HotelAdmin\HotelImageController;
+use App\Http\Controllers\HotelAdmin\HotelController as HotelAdminHotelController;
 use App\Http\Controllers\Customer\HotelApplicationController as CustomerHotelApplicationController;
 use App\Http\Controllers\SuperAdmin\HotelApplicationController as SuperAdminHotelApplicationController;
 
@@ -95,12 +97,42 @@ Route::middleware('auth')->group(function () {
     // Dashboard Hotel Admin
     Route::middleware('role:Hotel Admin')->group(function () {
 
+        // Dashboard Hotel Admin.
         Route::get('/hotel-admin/dashboard', [DashboardController::class, 'hotelAdmin'])
             ->name('hotel-admin.dashboard');
 
         // Daftar hotel yang dikelola Hotel Admin.
-        Route::get('/hotel-admin/hotels', [\App\Http\Controllers\HotelAdmin\HotelController::class, 'index'])
+        Route::get('/hotel-admin/hotels', [HotelAdminHotelController::class, 'index'])
             ->name('hotel-admin.hotels.index');
+
+        // Manajemen foto hotel.
+        Route::get('/hotel-admin/hotels/{hotelId}/images', [HotelImageController::class, 'index'])
+            ->name('hotel-admin.hotels.images.index');
+
+        Route::post('/hotel-admin/hotels/{hotelId}/images', [HotelImageController::class, 'store'])
+            ->name('hotel-admin.hotels.images.store');
+
+        Route::put('/hotel-admin/hotels/{hotelId}/images/{imageId}', [HotelImageController::class, 'update'])
+            ->name('hotel-admin.hotels.images.update');
+
+        Route::patch('/hotel-admin/hotels/{hotelId}/images/{imageId}/primary', [HotelImageController::class, 'setPrimary'])
+            ->name('hotel-admin.hotels.images.primary');
+
+        Route::patch('/hotel-admin/hotels/{hotelId}/images/{imageId}/archive', [HotelImageController::class, 'archive'])
+            ->name('hotel-admin.hotels.images.archive');
+
+        // Detail hotel.
+        Route::get('/hotel-admin/hotels/{id}', [HotelAdminHotelController::class, 'show'])
+            ->name('hotel-admin.hotels.show');
+
+        // Form edit informasi hotel.
+        Route::get('/hotel-admin/hotels/{id}/edit', [HotelAdminHotelController::class, 'edit'])
+            ->name('hotel-admin.hotels.edit');
+
+        // Memperbarui informasi hotel.
+        Route::put('/hotel-admin/hotels/{id}', [HotelAdminHotelController::class, 'update'])
+            ->name('hotel-admin.hotels.update');
+
     });
 
         // Dashboard Customer
