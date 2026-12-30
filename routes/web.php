@@ -4,7 +4,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HotelController;
 
+use App\Http\Controllers\HotelAdmin\RoomController;
+use App\Http\Controllers\HotelAdmin\RoomTypeController;
 use App\Http\Controllers\HotelAdmin\HotelImageController;
+
 use App\Http\Controllers\HotelAdmin\HotelController as HotelAdminHotelController;
 use App\Http\Controllers\Customer\HotelApplicationController as CustomerHotelApplicationController;
 use App\Http\Controllers\SuperAdmin\HotelApplicationController as SuperAdminHotelApplicationController;
@@ -120,7 +123,30 @@ Route::middleware('auth')->group(function () {
 
         Route::patch('/hotel-admin/hotels/{hotelId}/images/{imageId}/archive', [HotelImageController::class, 'archive'])
             ->name('hotel-admin.hotels.images.archive');
-
+        // Manajemen Tipe Kamar
+        Route::prefix('/hotel-admin/hotels/{hotelId}/room-types')
+            ->name('hotel-admin.room-types.')
+            ->controller(RoomTypeController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{roomTypeId}/edit', 'edit')->name('edit');
+                Route::put('/{roomTypeId}', 'update')->name('update');
+                Route::patch('/{roomTypeId}/archive', 'archive')->name('archive');
+            });
+            // Manajemen Kamar Fisik
+        Route::prefix('/hotel-admin/hotels/{hotelId}/rooms')
+            ->name('hotel-admin.rooms.')
+            ->controller(RoomController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{roomId}/edit', 'edit')->name('edit');
+                Route::put('/{roomId}', 'update')->name('update');
+                Route::patch('/{roomId}/archive', 'archive')->name('archive');
+            });
         // Detail hotel.
         Route::get('/hotel-admin/hotels/{id}', [HotelAdminHotelController::class, 'show'])
             ->name('hotel-admin.hotels.show');

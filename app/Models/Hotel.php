@@ -66,4 +66,18 @@ class Hotel extends Model
     {
         return $this->belongsTo(User::class, 'hotel_admin_id');
     }
+    /**
+     * Relasi ke tipe-tipe kamar hotel.
+     */
+    public function roomTypes(): HasMany
+    {
+        return $this->hasMany(RoomType::class, 'hotel_id');
+    }
+    /**
+     * Relasi ke kamar-kamar fisik hotel.
+     */
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(Room::class, 'hotel_id');
+    }
 }
