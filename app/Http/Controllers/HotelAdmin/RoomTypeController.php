@@ -5,6 +5,7 @@ namespace App\Http\Controllers\HotelAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Hotel;
 use App\Models\RoomType;
+use App\Models\Facility;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -89,6 +90,17 @@ class RoomTypeController extends Controller
                 'string',
                 'max:100',
             ],
+            'facilities' => [
+                'nullable',
+                'array',
+            ],
+
+            'facilities.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('tbl_facilities', 'id')
+                    ->whereNull('archived'),
+            ],
         ];
     }
 
@@ -108,6 +120,10 @@ class RoomTypeController extends Controller
             'max_children.required' => 'Kapasitas anak-anak wajib diisi.',
             'max_children.min' => 'Kapasitas anak-anak tidak boleh negatif.',
             'room_size.gt' => 'Luas kamar harus lebih besar dari 0.',
+            'facilities.array' => 'Format pilihan fasilitas tidak valid.',
+            'facilities.*.integer' => 'Pilihan fasilitas tidak valid.',
+            'facilities.*.distinct' => 'Fasilitas yang sama tidak boleh dipilih lebih dari satu kali.',
+            'facilities.*.exists' => 'Salah satu fasilitas tidak tersedia atau sudah diarsipkan.',
         ];
     }
 
@@ -141,107 +157,109 @@ class RoomTypeController extends Controller
     {
         $hotel = $this->getHotel($hotelId);
 
-        return view('hotel-admin.room-types.create', compact('hotel'));
-    }
+        $facilities = Facility::whereNull('archived')
+            ->orderBy('facility_name')
+            ->get();
 
-    /**
-     * Menyimpan tipe kamar baru.
-     */
-    public function store(Request $request, $hotelId)
-    {
-        $hotel = $this->getHotel($hotelId);
-
-        $validated = $request->validate(
-            $this->validationRules($hotel),
-            $this->validationMessages()
+        return view(
+            'hotel-admin.room-types.create',
+            compact('hotel', 'facilities')
         );
-
-        RoomType::create([
-            'hotel_id' => $hotel->id,
-            'room_type_name' => $validated['room_type_name'],
-            'description' => $validated['description'] ?? null,
-            'base_price' => $validated['base_price'],
-            'max_adults' => $validated['max_adults'],
-            'max_children' => $validated['max_children'],
-            'room_size' => $validated['room_size'] ?? null,
-            'bed_type' => $validated['bed_type'] ?? null,
-        ]);
-
-        return redirect()
-            ->route('hotel-admin.room-types.index', $hotel->id)
-            ->with('success', 'Tipe kamar berhasil ditambahkan.');
     }
 
-    /**
-     * Menampilkan form edit tipe kamar.
-     */
-    public function edit($hotelId, $roomTypeId)
-    {
-        $hotel = $this->getHotel($hotelId);
-        $roomType = $this->getRoomType($hotel, $roomTypeId);
+        /**
+         * Menyimpan tipe kamar baru.
+         */
+        public function store(Request $request, $hotelId)
+        {
+            $hotel = $this->getHotel($hotelId);
 
-        return view('hotel-admin.room-types.edit', compact(
-            'hotel',
-            'roomType'
-        ));
-    }
+            $validated = $request->validate(
+                $this->validationRules($hotel),
+                $this->validationMessages()
+            );
 
-    /**
-     * Memperbarui tipe kamar.
-     */
-    public function update(Request $request, $hotelId, $roomTypeId)
-    {
-        $hotel = $this->getHotel($hotelId);
-        $roomType = $this->getRoomType($hotel, $roomTypeId);
+            // Simpan data utama tipe kamar.
+            $roomType = RoomType::create([
+                'hotel_id' => $hotel->id,
+                'room_type_name' => $validated['room_type_name'],
+                'description' => $validated['description'] ?? null,
+                'base_price' => $validated['base_price'],
+                'max_adults' => $validated['max_adults'],
+                'max_children' => $validated['max_children'],
+                'room_size' => $validated['room_size'] ?? null,
+                'bed_type' => $validated['bed_type'] ?? null,
+            ]);
 
-        $validated = $request->validate(
-            $this->validationRules($hotel, $roomType),
-            $this->validationMessages()
-        );
+            // Simpan relasi fasilitas ke tabel pivot.
+            $roomType->facilities()->sync(
+                $validated['facilities'] ?? []
+            );
 
-        $roomType->update([
-            'room_type_name' => $validated['room_type_name'],
-            'description' => $validated['description'] ?? null,
-            'base_price' => $validated['base_price'],
-            'max_adults' => $validated['max_adults'],
-            'max_children' => $validated['max_children'],
-            'room_size' => $validated['room_size'] ?? null,
-            'bed_type' => $validated['bed_type'] ?? null,
-        ]);
-
-        return redirect()
-            ->route('hotel-admin.room-types.index', $hotel->id)
-            ->with('success', 'Tipe kamar berhasil diperbarui.');
-    }
-
-    /**
-     * Mengarsipkan tipe kamar.
-     */
-    public function archive($hotelId, $roomTypeId)
-    {
-        $hotel = $this->getHotel($hotelId);
-        $roomType = $this->getRoomType($hotel, $roomTypeId);
-
-        // Periksa apakah masih ada kamar fisik aktif.
-        $hasActiveRooms = $roomType->rooms()
-            ->whereNull('archived')
-            ->exists();
-
-        if ($hasActiveRooms) {
             return redirect()
                 ->route('hotel-admin.room-types.index', $hotel->id)
-                ->with(
-                    'error',
-                    'Tipe kamar tidak dapat diarsipkan karena masih memiliki kamar fisik aktif. Arsipkan atau nonaktifkan kamar tersebut terlebih dahulu.'
-                );
+                ->with('success', 'Tipe kamar berhasil ditambahkan.');
         }
 
-        $roomType->update([
-            'archived' => now(),
-        ]);
+        /**
+         * Menampilkan form edit tipe kamar.
+         */
+        public function edit($hotelId, $roomTypeId)
+        {
+            $hotel = $this->getHotel($hotelId);
+            $roomType = $this->getRoomType($hotel, $roomTypeId);
 
-        return redirect()
-            ->route('hotel-admin.room-types.index', $hotel->id)
-            ->with('success', 'Tipe kamar berhasil diarsipkan.');
-    }
+            // Ambil seluruh fasilitas yang masih aktif.
+            $facilities = Facility::whereNull('archived')
+                ->orderBy('facility_name')
+                ->get();
+
+            // Ambil ID fasilitas yang sudah terhubung dengan tipe kamar.
+            $selectedFacilities = $roomType->facilities()
+                ->pluck('tbl_facilities.id')
+                ->toArray();
+
+            return view(
+                'hotel-admin.room-types.edit',
+                compact(
+                    'hotel',
+                    'roomType',
+                    'facilities',
+                    'selectedFacilities'
+                )
+            );
+        }
+        /**
+         * Memperbarui tipe kamar.
+         */
+        public function update(Request $request, $hotelId, $roomTypeId)
+        {
+            $hotel = $this->getHotel($hotelId);
+            $roomType = $this->getRoomType($hotel, $roomTypeId);
+
+            $validated = $request->validate(
+                $this->validationRules($hotel, $roomType),
+                $this->validationMessages()
+            );
+
+            // Perbarui data utama tipe kamar.
+            $roomType->update([
+                'room_type_name' => $validated['room_type_name'],
+                'description' => $validated['description'] ?? null,
+                'base_price' => $validated['base_price'],
+                'max_adults' => $validated['max_adults'],
+                'max_children' => $validated['max_children'],
+                'room_size' => $validated['room_size'] ?? null,
+                'bed_type' => $validated['bed_type'] ?? null,
+            ]);
+
+            // Sinkronkan fasilitas yang dipilih.
+            $roomType->facilities()->sync(
+                $validated['facilities'] ?? []
+            );
+
+            return redirect()
+                ->route('hotel-admin.room-types.index', $hotel->id)
+                ->with('success', 'Tipe kamar berhasil diperbarui.');
+        }
 }
