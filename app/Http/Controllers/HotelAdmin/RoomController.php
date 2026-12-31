@@ -173,4 +173,58 @@ class RoomController extends Controller
             ->route('hotel-admin.rooms.index', $hotel->id)
             ->with('success', 'Kamar fisik berhasil ditambahkan.');
     }
+
+    /**
+     * Menampilkan formulir edit kamar fisik.
+     */
+    public function edit($hotelId, $roomId)
+    {
+        // Pastikan hotel merupakan milik Hotel Admin yang login.
+        $hotel = $this->getHotel($hotelId);
+
+        // Ambil kamar yang akan diedit.
+        $room = $this->getRoom($hotel, $roomId);
+
+        // Ambil tipe kamar aktif milik hotel.
+        $roomTypes = RoomType::where('hotel_id', $hotel->id)
+            ->whereNull('archived')
+            ->orderBy('room_type_name')
+            ->get();
+
+        return view('hotel-admin.rooms.edit', compact(
+            'hotel',
+            'room',
+            'roomTypes'
+        ));
+    }
+    /**
+     * Memperbarui data kamar fisik.
+     */
+    public function update(Request $request, $hotelId, $roomId)
+    {
+        // Pastikan hotel merupakan milik Hotel Admin yang login.
+        $hotel = $this->getHotel($hotelId);
+
+        // Ambil kamar yang akan diperbarui.
+        $room = $this->getRoom($hotel, $roomId);
+
+        // Validasi data kamar.
+        $validated = $request->validate(
+            $this->validationRules($hotel, $room),
+            $this->validationMessages()
+        );
+
+        // Perbarui data kamar fisik.
+        $room->update([
+            'room_type_id' => $validated['room_type_id'],
+            'room_number' => $validated['room_number'],
+            'floor' => $validated['floor'] ?? null,
+            'status' => $validated['status'],
+        ]);
+
+        // Kembali ke daftar kamar.
+        return redirect()
+            ->route('hotel-admin.rooms.index', $hotel->id)
+            ->with('success', 'Data kamar fisik berhasil diperbarui.');
+    }
 }

@@ -6,7 +6,9 @@ use App\Http\Controllers\HotelController;
 
 use App\Http\Controllers\HotelAdmin\RoomController;
 use App\Http\Controllers\HotelAdmin\RoomTypeController;
+use App\Http\Controllers\HotelAdmin\FacilityController;
 use App\Http\Controllers\HotelAdmin\HotelImageController;
+
 
 use App\Http\Controllers\HotelAdmin\HotelController as HotelAdminHotelController;
 use App\Http\Controllers\Customer\HotelApplicationController as CustomerHotelApplicationController;
@@ -146,6 +148,19 @@ Route::middleware('auth')->group(function () {
                 Route::get('/{roomId}/edit', 'edit')->name('edit');
                 Route::put('/{roomId}', 'update')->name('update');
                 Route::patch('/{roomId}/archive', 'archive')->name('archive');
+            });
+        // Manajemen Fasilitas Hotel
+        // Manajemen Fasilitas Hotel.
+        Route::prefix('/hotel-admin/facilities')
+            ->name('hotel-admin.facilities.')
+            ->controller(FacilityController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{facilityId}/edit', 'edit')->name('edit');
+                Route::put('/{facilityId}', 'update')->name('update');
+                Route::patch('/{facilityId}/archive', 'archive')->name('archive');
             });
         // Detail hotel.
         Route::get('/hotel-admin/hotels/{id}', [HotelAdminHotelController::class, 'show'])
